@@ -1,0 +1,1259 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  Search,
+  Heart,
+  HeartOff,
+  Shuffle,
+  Beaker,
+  ClipboardList,
+  Copy,
+  Check,
+  Filter,
+  Droplets,
+  Flame,
+  Snowflake,
+  GlassWater,
+  Citrus,
+  Leaf,
+  Sparkles,
+} from "lucide-react";
+
+// Single-file, production-ready demo app.
+// Data is local for simplicity. Wire to an API later by replacing `RECIPES`.
+
+const RECIPES = [
+  {
+    id: "margarita",
+    name: "Classic Margarita",
+    hero: "Bright, tart, and salty.",
+    tags: ["tequila", "citrus", "shaken"],
+    strength: "medium",
+    difficulty: "easy",
+    glass: "Rocks / Coupe",
+    garnish: "Lime wheel",
+    ingredients: [
+      { item: "Tequila blanco", ml: 50 },
+      { item: "Fresh lime juice", ml: 25 },
+      { item: "Cointreau / Triple sec", ml: 20 },
+      { item: "Agave syrup", ml: 10, note: "adjust to taste" },
+      { item: "Salt", ml: 0, note: "for rim (optional)" },
+    ],
+    method: [
+      "Optional: rim glass with lime and salt.",
+      "Add tequila, lime, triple sec, agave to shaker with ice.",
+      "Shake hard 10–15 seconds.",
+      "Strain over fresh ice (or into a chilled coupe).",
+    ],
+    tips: [
+      "Dial sweetness by changing agave (5–15 ml).",
+      "Try mezcal for a smoky variation.",
+    ],
+  },
+  {
+    id: "spicy-margarita",
+    name: "Spicy Margarita",
+    hero: "Margarita with a jalapeño kick.",
+    tags: ["tequila", "spicy", "citrus", "shaken"],
+    strength: "medium",
+    difficulty: "easy",
+    glass: "Rocks",
+    garnish: "Lime wheel + jalapeño slice",
+    ingredients: [
+      { item: "Tequila blanco", ml: 50 },
+      { item: "Fresh lime juice", ml: 25 },
+      { item: "Cointreau / Triple sec", ml: 20 },
+      { item: "Agave syrup", ml: 10, note: "to taste" },
+      { item: "Jalapeño", ml: 0, note: "2–4 slices (adjust heat)" },
+      { item: "Tajín or salt", ml: 0, note: "for rim (optional)" },
+    ],
+    method: [
+      "Optional: rim glass with Tajín or salt.",
+      "Gently muddle jalapeño slices in a shaker.",
+      "Add remaining ingredients + ice.",
+      "Shake hard 10–15 seconds.",
+      "Strain into rocks glass over fresh ice.",
+    ],
+    tips: [
+      "Mild: remove seeds; Hot: include seeds.",
+      "Fine-strain for a cleaner drink.",
+    ],
+  },
+  {
+    id: "espresso-martini",
+    name: "Espresso Martini",
+    hero: "Silky, strong, and coffee-forward.",
+    tags: ["vodka", "coffee", "shaken"],
+    strength: "strong",
+    difficulty: "easy",
+    glass: "Coupe",
+    garnish: "3 coffee beans",
+    ingredients: [
+      { item: "Vodka", ml: 50 },
+      { item: "Coffee liqueur", ml: 25 },
+      { item: "Fresh espresso", ml: 30, note: "hot or cooled" },
+      { item: "Simple syrup", ml: 10, note: "optional" },
+    ],
+    method: [
+      "Add all ingredients to shaker with plenty of ice.",
+      "Shake very hard 15–20 seconds to build foam.",
+      "Double strain into a chilled coupe.",
+    ],
+    tips: [
+      "Use fresh espresso for best crema/foam.",
+      "If too bitter, add 5–10 ml simple.",
+    ],
+  },
+  {
+    id: "old-fashioned",
+    name: "Old Fashioned",
+    hero: "Spirit-forward and timeless.",
+    tags: ["whiskey", "stirred", "classic"],
+    strength: "strong",
+    difficulty: "easy",
+    glass: "Rocks",
+    garnish: "Orange peel",
+    ingredients: [
+      { item: "Bourbon or rye", ml: 60 },
+      { item: "Sugar syrup (2:1) or sugar cube", ml: 7.5 },
+      { item: "Angostura bitters", ml: 0, note: "2–3 dashes" },
+      { item: "Orange peel", ml: 0, note: "express oils" },
+    ],
+    method: [
+      "Add syrup and bitters to a mixing glass.",
+      "Add whiskey and ice; stir 20–30 seconds.",
+      "Strain over a large rock of ice.",
+      "Express orange peel over drink and garnish.",
+    ],
+    tips: [
+      "Use a big cube for slower dilution.",
+      "Rye makes it spicier and drier.",
+    ],
+  },
+  {
+    id: "negroni",
+    name: "Negroni",
+    hero: "Bitter, bold, and perfectly balanced.",
+    tags: ["gin", "stirred", "bitter"],
+    strength: "strong",
+    difficulty: "easy",
+    glass: "Rocks",
+    garnish: "Orange peel",
+    ingredients: [
+      { item: "Gin", ml: 30 },
+      { item: "Sweet vermouth", ml: 30 },
+      { item: "Campari", ml: 30 },
+    ],
+    method: [
+      "Add all ingredients to a mixing glass with ice.",
+      "Stir 20–30 seconds.",
+      "Strain over fresh ice in a rocks glass.",
+      "Express orange peel and garnish.",
+    ],
+    tips: [
+      "Try a boulevardier: swap gin for bourbon.",
+      "If too bitter, use less Campari and more vermouth.",
+    ],
+  },
+  {
+    id: "mojito",
+    name: "Mojito",
+    hero: "Minty, fizzy, and refreshing.",
+    tags: ["rum", "citrus", "built", "refreshing"],
+    strength: "light",
+    difficulty: "medium",
+    glass: "Highball",
+    garnish: "Mint sprig + lime",
+    ingredients: [
+      { item: "White rum", ml: 50 },
+      { item: "Fresh lime juice", ml: 25 },
+      { item: "Simple syrup", ml: 15 },
+      { item: "Mint leaves", ml: 0, note: "8–12" },
+      { item: "Soda water", ml: 0, note: "to top" },
+    ],
+    method: [
+      "Add mint and syrup to glass; gently press (don’t shred).",
+      "Add lime juice and rum; fill with ice.",
+      "Top with soda water and stir lightly.",
+      "Garnish with a slapped mint sprig.",
+    ],
+    tips: [
+      "Gently pressing mint avoids grassy bitterness.",
+      "Crushed ice gives the classic texture.",
+    ],
+  },
+];
+
+const TAGS = [
+  "tequila",
+  "gin",
+  "vodka",
+  "rum",
+  "whiskey",
+  "citrus",
+  "coffee",
+  "spicy",
+  "stirred",
+  "shaken",
+  "built",
+  "classic",
+  "bitter",
+  "refreshing",
+];
+
+const strengthIcon = {
+  light: Droplets,
+  medium: GlassWater,
+  strong: Flame,
+};
+
+const difficultyIcon = {
+  easy: Sparkles,
+  medium: Leaf,
+  hard: Snowflake,
+};
+
+function clamp(n, min, max) {
+  return Math.max(min, Math.min(max, n));
+}
+
+function mlToOz(ml) {
+  // 1 US fl oz ≈ 29.5735 ml
+  return ml / 29.5735;
+}
+
+function formatMeasure(ml, unit) {
+  if (!ml || ml === 0) return "";
+  if (unit === "ml") return `${Math.round(ml)} ml`;
+  const oz = mlToOz(ml);
+  // friendly rounding
+  const rounded = Math.round(oz * 10) / 10;
+  return `${rounded} oz`;
+}
+
+function useLocalStorage(key, initialValue) {
+  const [value, setValue] = useState(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : initialValue;
+    } catch {
+      return initialValue;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch {
+      // ignore
+    }
+  }, [key, value]);
+
+  return [value, setValue];
+}
+
+function Pill({ children }) {
+  return (
+    <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 shadow-sm">
+      {children}
+    </span>
+  );
+}
+
+function IconLabel({ icon: Icon, label, tone = "neutral" }) {
+  const tones = {
+    neutral: "bg-white border-neutral-200 text-neutral-700",
+    green: "bg-emerald-50 border-emerald-200 text-emerald-700",
+    orange: "bg-orange-50 border-orange-200 text-orange-700",
+    red: "bg-rose-50 border-rose-200 text-rose-700",
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium shadow-sm ${
+        tones[tone] || tones.neutral
+      }`}
+    >
+      <Icon className="h-3.5 w-3.5" />
+      {label}
+    </span>
+  );
+}
+
+function Button({ children, onClick, variant = "primary", className = "", disabled }) {
+  const variants = {
+    primary:
+      "bg-neutral-900 text-white hover:bg-neutral-800 active:bg-neutral-900",
+    secondary:
+      "bg-white text-neutral-900 border border-neutral-200 hover:bg-neutral-50 active:bg-white",
+    ghost: "bg-transparent text-neutral-900 hover:bg-neutral-100 active:bg-transparent",
+    danger:
+      "bg-rose-600 text-white hover:bg-rose-700 active:bg-rose-600",
+  };
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2 text-sm font-semibold shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
+        variants[variant]
+      } ${className}`}
+      type="button"
+    >
+      {children}
+    </button>
+  );
+}
+
+function Input({ value, onChange, placeholder, leftIcon: LeftIcon }) {
+  return (
+    <div className="flex items-center gap-2 rounded-2xl border border-neutral-200 bg-white px-3 py-2 shadow-sm">
+      {LeftIcon ? <LeftIcon className="h-4 w-4 text-neutral-500" /> : null}
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        className="w-full bg-transparent text-sm text-neutral-900 placeholder:text-neutral-400 focus:outline-none"
+      />
+    </div>
+  );
+}
+
+function Toggle({ value, onChange, options }) {
+  return (
+    <div className="inline-flex rounded-2xl border border-neutral-200 bg-white p-1 shadow-sm">
+      {options.map((opt) => {
+        const active = value === opt.value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => onChange(opt.value)}
+            className={`rounded-2xl px-3 py-1.5 text-xs font-semibold transition ${
+              active
+                ? "bg-neutral-900 text-white"
+                : "text-neutral-700 hover:bg-neutral-50"
+            }`}
+          >
+            {opt.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function SectionTitle({ icon: Icon, title, right }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center gap-2">
+        {Icon ? (
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-neutral-900 text-white shadow-sm">
+            <Icon className="h-4 w-4" />
+          </span>
+        ) : null}
+        <h2 className="text-base font-bold text-neutral-900">{title}</h2>
+      </div>
+      {right}
+    </div>
+  );
+}
+
+function RecipeCard({ recipe, unit, isFav, onOpen, onToggleFav }) {
+  const StrengthIcon = strengthIcon[recipe.strength] || GlassWater;
+  const DiffIcon = difficultyIcon[recipe.difficulty] || Sparkles;
+
+  const strengthTone =
+    recipe.strength === "strong"
+      ? "red"
+      : recipe.strength === "medium"
+      ? "orange"
+      : "green";
+
+  const diffTone =
+    recipe.difficulty === "hard"
+      ? "red"
+      : recipe.difficulty === "medium"
+      ? "orange"
+      : "green";
+
+  return (
+    <motion.div
+      layout
+      className="group rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm hover:shadow-md"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-base font-extrabold text-neutral-900">
+            {recipe.name}
+          </h3>
+          <p className="mt-1 line-clamp-2 text-sm text-neutral-600">
+            {recipe.hero}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => onToggleFav(recipe.id)}
+          className="rounded-2xl p-2 text-neutral-700 hover:bg-neutral-100"
+          aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
+        >
+          {isFav ? (
+            <Heart className="h-5 w-5 text-rose-600" />
+          ) : (
+            <HeartOff className="h-5 w-5" />
+          )}
+        </button>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <IconLabel icon={StrengthIcon} label={recipe.strength} tone={strengthTone} />
+        <IconLabel icon={DiffIcon} label={recipe.difficulty} tone={diffTone} />
+        <Pill>{recipe.glass}</Pill>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-2">
+        {recipe.tags.slice(0, 4).map((t) => (
+          <Pill key={t}>{t}</Pill>
+        ))}
+        {recipe.tags.length > 4 ? <Pill>+{recipe.tags.length - 4}</Pill> : null}
+      </div>
+
+      <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="text-xs text-neutral-600">
+          <span className="font-semibold text-neutral-900">Key pour:</span>{" "}
+          {formatMeasure(recipe.ingredients.find((i) => i.ml > 0)?.ml || 0, unit) ||
+            "—"}
+        </div>
+        <Button variant="secondary" onClick={onOpen}>
+          View
+        </Button>
+      </div>
+    </motion.div>
+  );
+}
+
+function Stepper({ steps }) {
+  const [idx, setIdx] = useState(0);
+  const total = steps.length;
+  const atStart = idx === 0;
+  const atEnd = idx === total - 1;
+
+  useEffect(() => {
+    setIdx(0);
+  }, [steps]);
+
+  return (
+    <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+      <div className="flex items-center justify-between">
+        <div className="text-sm font-bold text-neutral-900">Step {idx + 1}</div>
+        <div className="text-xs text-neutral-600">
+          {idx + 1} / {total}
+        </div>
+      </div>
+      <div className="mt-3">
+        <AnimatePresence mode="wait">
+          <motion.p
+            key={idx}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.18 }}
+            className="text-sm text-neutral-700"
+          >
+            {steps[idx]}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+      <div className="mt-4 flex items-center gap-2">
+        <Button
+          variant="secondary"
+          onClick={() => setIdx((v) => clamp(v - 1, 0, total - 1))}
+          disabled={atStart}
+        >
+          Back
+        </Button>
+        <Button
+          onClick={() => setIdx((v) => clamp(v + 1, 0, total - 1))}
+          disabled={atEnd}
+        >
+          Next
+        </Button>
+        <div className="ml-auto text-xs text-neutral-600">
+          Tip: use this while you shake/stir.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState({ title, subtitle, icon: Icon }) {
+  return (
+    <div className="rounded-3xl border border-dashed border-neutral-300 bg-white p-8 text-center shadow-sm">
+      <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-3xl bg-neutral-900 text-white">
+        <Icon className="h-5 w-5" />
+      </div>
+      <h3 className="mt-4 text-base font-extrabold text-neutral-900">{title}</h3>
+      <p className="mt-1 text-sm text-neutral-600">{subtitle}</p>
+    </div>
+  );
+}
+
+function BarBasics() {
+  const essentials = [
+    {
+      title: "Core spirits",
+      items: ["Vodka", "Gin", "Tequila blanco", "White rum", "Bourbon or rye"],
+      icon: Beaker,
+    },
+    {
+      title: "Mixers & modifiers",
+      items: ["Triple sec", "Sweet vermouth", "Campari", "Coffee liqueur", "Bitters"],
+      icon: Filter,
+    },
+    {
+      title: "Fresh & finishing",
+      items: ["Limes", "Oranges", "Mint", "Agave or simple syrup", "Salt/Tajín"],
+      icon: Citrus,
+    },
+  ];
+
+  return (
+    <div className="grid gap-3 md:grid-cols-3">
+      {essentials.map((b) => (
+        <div
+          key={b.title}
+          className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm"
+        >
+          <div className="flex items-center gap-2">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-neutral-900 text-white">
+              <b.icon className="h-4 w-4" />
+            </span>
+            <div className="text-sm font-extrabold text-neutral-900">{b.title}</div>
+          </div>
+          <ul className="mt-3 space-y-2 text-sm text-neutral-700">
+            {b.items.map((it) => (
+              <li key={it} className="flex items-start gap-2">
+                <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-neutral-400" />
+                <span>{it}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function App() {
+  const [unit, setUnit] = useLocalStorage("cocktail_unit", "ml");
+  const [favorites, setFavorites] = useLocalStorage("cocktail_favorites", []);
+  const [tab, setTab] = useState("browse");
+
+  const [query, setQuery] = useState("");
+  const [activeTags, setActiveTags] = useState([]);
+  const [strength, setStrength] = useState("all");
+  const [openId, setOpenId] = useState(null);
+
+  const [shoppingIds, setShoppingIds] = useLocalStorage("cocktail_shopping", []);
+  const [copied, setCopied] = useState(false);
+
+  const selectedRecipe = useMemo(
+    () => RECIPES.find((r) => r.id === openId) || null,
+    [openId]
+  );
+
+  const isFav = (id) => favorites.includes(id);
+
+  const toggleFav = (id) => {
+    setFavorites((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const toggleTag = (t) => {
+    setActiveTags((prev) =>
+      prev.includes(t) ? prev.filter((x) => x !== t) : [...prev, t]
+    );
+  };
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return RECIPES.filter((r) => {
+      const matchesQ =
+        !q ||
+        r.name.toLowerCase().includes(q) ||
+        r.hero.toLowerCase().includes(q) ||
+        r.tags.some((t) => t.toLowerCase().includes(q)) ||
+        r.ingredients.some((i) => i.item.toLowerCase().includes(q));
+
+      const matchesTags =
+        activeTags.length === 0 || activeTags.every((t) => r.tags.includes(t));
+
+      const matchesStrength = strength === "all" || r.strength === strength;
+
+      return matchesQ && matchesTags && matchesStrength;
+    });
+  }, [query, activeTags, strength]);
+
+  const favRecipes = useMemo(
+    () => RECIPES.filter((r) => favorites.includes(r.id)),
+    [favorites]
+  );
+
+  const shoppingRecipes = useMemo(
+    () => RECIPES.filter((r) => shoppingIds.includes(r.id)),
+    [shoppingIds]
+  );
+
+  const shoppingList = useMemo(() => {
+    // aggregate by ingredient name (string match)
+    const map = new Map();
+    for (const r of shoppingRecipes) {
+      for (const ing of r.ingredients) {
+        const key = ing.item;
+        const prev = map.get(key) || { item: key, ml: 0, notes: new Set() };
+        prev.ml += ing.ml || 0;
+        if (ing.note) prev.notes.add(ing.note);
+        map.set(key, prev);
+      }
+    }
+    const arr = Array.from(map.values()).map((v) => ({
+      item: v.item,
+      ml: v.ml,
+      note: Array.from(v.notes).join("; "),
+    }));
+    // keep ml-only pours first, then "to taste" style (ml 0)
+    return arr.sort((a, b) => (b.ml || 0) - (a.ml || 0));
+  }, [shoppingRecipes]);
+
+  const randomPick = () => {
+    const pool = filtered.length ? filtered : RECIPES;
+    const pick = pool[Math.floor(Math.random() * pool.length)];
+    setOpenId(pick.id);
+  };
+
+  const toggleShopping = (id) => {
+    setShoppingIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const copyShopping = async () => {
+    const lines = [];
+    lines.push("Cocktail shopping list");
+    lines.push("—");
+    for (const it of shoppingList) {
+      const amt = it.ml ? formatMeasure(it.ml, unit) : "";
+      lines.push(
+        `• ${it.item}${amt ? ` — ${amt}` : ""}${it.note ? ` (${it.note})` : ""}`
+      );
+    }
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1200);
+    } catch {
+      // ignore
+    }
+  };
+
+  const Header = (
+    <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+      <div>
+        <div className="inline-flex items-center gap-2">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-3xl bg-neutral-900 text-white shadow-sm">
+            <Beaker className="h-5 w-5" />
+          </span>
+          <h1 className="text-2xl font-black tracking-tight text-neutral-900">
+            Cocktail Guide
+          </h1>
+        </div>
+        <p className="mt-2 max-w-2xl text-sm text-neutral-600">
+          Search recipes, save favorites, and build a shopping list. Toggle between
+          ml and oz, and use step mode while mixing.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Toggle
+          value={unit}
+          onChange={setUnit}
+          options={[
+            { value: "ml", label: "ml" },
+            { value: "oz", label: "oz" },
+          ]}
+        />
+        <Button variant="secondary" onClick={randomPick}>
+          <Shuffle className="h-4 w-4" />
+          Random
+        </Button>
+      </div>
+    </div>
+  );
+
+  const Tabs = (
+    <div className="mt-6 flex flex-wrap gap-2">
+      {[
+        { id: "browse", label: "Browse" },
+        { id: "favorites", label: "Favorites" },
+        { id: "shopping", label: "Shopping list" },
+        { id: "bar", label: "Build your bar" },
+      ].map((t) => (
+        <button
+          key={t.id}
+          type="button"
+          onClick={() => setTab(t.id)}
+          className={`rounded-2xl px-4 py-2 text-sm font-bold shadow-sm transition ${
+            tab === t.id
+              ? "bg-neutral-900 text-white"
+              : "bg-white text-neutral-900 border border-neutral-200 hover:bg-neutral-50"
+          }`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-neutral-50">
+      <div className="mx-auto max-w-6xl px-4 py-8 md:px-6">
+        {Header}
+        {Tabs}
+
+        <div className="mt-6">
+          {tab === "browse" ? (
+            <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+              <div>
+                <div className="flex flex-col gap-3">
+                  <Input
+                    value={query}
+                    onChange={setQuery}
+                    placeholder="Search cocktails, spirits, ingredients…"
+                    leftIcon={Search}
+                  />
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-700">
+                      <Filter className="h-4 w-4" /> Filters
+                    </span>
+                    <Toggle
+                      value={strength}
+                      onChange={setStrength}
+                      options={[
+                        { value: "all", label: "All" },
+                        { value: "light", label: "Light" },
+                        { value: "medium", label: "Medium" },
+                        { value: "strong", label: "Strong" },
+                      ]}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {TAGS.map((t) => {
+                      const active = activeTags.includes(t);
+                      return (
+                        <button
+                          key={t}
+                          type="button"
+                          onClick={() => toggleTag(t)}
+                          className={`rounded-full border px-3 py-1 text-xs font-semibold shadow-sm transition ${
+                            active
+                              ? "border-neutral-900 bg-neutral-900 text-white"
+                              : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+                          }`}
+                        >
+                          {t}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  <SectionTitle
+                    title={`Recipes (${filtered.length})`}
+                    icon={Beaker}
+                    right={
+                      <div className="text-xs text-neutral-600">
+                        Tip: tap <span className="font-semibold">View</span> to
+                        open.
+                      </div>
+                    }
+                  />
+
+                  <motion.div
+                    layout
+                    className="mt-3 grid gap-3 sm:grid-cols-2"
+                  >
+                    <AnimatePresence>
+                      {filtered.map((r) => (
+                        <RecipeCard
+                          key={r.id}
+                          recipe={r}
+                          unit={unit}
+                          isFav={isFav(r.id)}
+                          onOpen={() => setOpenId(r.id)}
+                          onToggleFav={toggleFav}
+                        />
+                      ))}
+                    </AnimatePresence>
+                  </motion.div>
+
+                  {filtered.length === 0 ? (
+                    <div className="mt-6">
+                      <EmptyState
+                        icon={Search}
+                        title="No matches"
+                        subtitle="Try removing a tag or searching for a spirit like “gin” or “tequila”."
+                      />
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <SectionTitle icon={ClipboardList} title="Quick actions" />
+                <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+                  <div className="flex flex-col gap-2 text-sm text-neutral-700">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <div className="font-extrabold text-neutral-900">
+                          Shopping list
+                        </div>
+                        <div className="text-xs text-neutral-600">
+                          Add cocktails as you browse.
+                        </div>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        onClick={() => setTab("shopping")}
+                      >
+                        Open
+                      </Button>
+                    </div>
+
+                    <div className="mt-2 flex items-center justify-between rounded-2xl bg-neutral-50 p-3">
+                      <span className="text-xs text-neutral-700">
+                        Selected cocktails: <b>{shoppingIds.length}</b>
+                      </span>
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-neutral-900 hover:underline"
+                        onClick={() => setShoppingIds([])}
+                        disabled={!shoppingIds.length}
+                      >
+                        Clear
+                      </button>
+                    </div>
+
+                    <div className="mt-2">
+                      <div className="text-xs font-semibold text-neutral-700">
+                        Pro tip
+                      </div>
+                      <div className="mt-1 text-xs text-neutral-600">
+                        Use step mode inside a recipe to avoid re-reading the full
+                        method while you mix.
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-start gap-3">
+                    <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-neutral-900 text-white">
+                      <Citrus className="h-4 w-4" />
+                    </span>
+                    <div>
+                      <div className="text-sm font-extrabold text-neutral-900">
+                        Fresh is everything
+                      </div>
+                      <div className="mt-1 text-xs text-neutral-600">
+                        Citrus juice and good ice make more difference than fancy
+                        gear.
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Pill>fresh lime</Pill>
+                        <Pill>fresh lemon</Pill>
+                        <Pill>big ice</Pill>
+                        <Pill>jigger</Pill>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {tab === "favorites" ? (
+            <div>
+              <SectionTitle icon={Heart} title={`Favorites (${favRecipes.length})`} />
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {favRecipes.map((r) => (
+                  <RecipeCard
+                    key={r.id}
+                    recipe={r}
+                    unit={unit}
+                    isFav={true}
+                    onOpen={() => setOpenId(r.id)}
+                    onToggleFav={toggleFav}
+                  />
+                ))}
+              </div>
+              {favRecipes.length === 0 ? (
+                <div className="mt-6">
+                  <EmptyState
+                    icon={Heart}
+                    title="No favorites yet"
+                    subtitle="Tap the heart on a recipe to save it here."
+                  />
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {tab === "shopping" ? (
+            <div className="grid gap-6 lg:grid-cols-[1fr_0.9fr]">
+              <div>
+                <SectionTitle
+                  icon={ClipboardList}
+                  title="Shopping list"
+                  right={
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        onClick={copyShopping}
+                        disabled={!shoppingList.length}
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="h-4 w-4" /> Copied
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-4 w-4" /> Copy
+                          </>
+                        )}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        onClick={() => setShoppingIds([])}
+                        disabled={!shoppingIds.length}
+                      >
+                        Clear
+                      </Button>
+                    </div>
+                  }
+                />
+
+                <div className="mt-3 rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+                  {shoppingList.length ? (
+                    <ul className="space-y-3">
+                      {shoppingList.map((it) => (
+                        <li
+                          key={it.item}
+                          className="flex items-start justify-between gap-3 rounded-2xl bg-neutral-50 p-3"
+                        >
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-extrabold text-neutral-900">
+                              {it.item}
+                            </div>
+                            {it.note ? (
+                              <div className="mt-0.5 text-xs text-neutral-600">
+                                {it.note}
+                              </div>
+                            ) : null}
+                          </div>
+                          <div className="shrink-0 text-xs font-semibold text-neutral-700">
+                            {it.ml ? formatMeasure(it.ml, unit) : ""}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <EmptyState
+                      icon={ClipboardList}
+                      title="Your list is empty"
+                      subtitle="Open a recipe and tap “Add to shopping list”."
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <SectionTitle icon={Beaker} title="Selected cocktails" />
+                <div className="mt-3 grid gap-3">
+                  {shoppingRecipes.map((r) => (
+                    <div
+                      key={r.id}
+                      className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-extrabold text-neutral-900">
+                            {r.name}
+                          </div>
+                          <div className="mt-1 text-xs text-neutral-600">
+                            {r.hero}
+                          </div>
+                        </div>
+                        <Button
+                          variant="secondary"
+                          onClick={() => setOpenId(r.id)}
+                        >
+                          View
+                        </Button>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {r.tags.slice(0, 4).map((t) => (
+                          <Pill key={t}>{t}</Pill>
+                        ))}
+                      </div>
+                      <div className="mt-4 flex items-center justify-between">
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-rose-700 hover:underline"
+                          onClick={() => toggleShopping(r.id)}
+                        >
+                          Remove
+                        </button>
+                        <div className="text-xs text-neutral-600">
+                          Ingredients: <b>{r.ingredients.length}</b>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+
+                  {!shoppingRecipes.length ? (
+                    <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+                      <div className="text-sm font-extrabold text-neutral-900">
+                        Add some cocktails
+                      </div>
+                      <div className="mt-1 text-xs text-neutral-600">
+                        Browse recipes, open one, and add it to your list.
+                      </div>
+                      <div className="mt-3">
+                        <Button variant="secondary" onClick={() => setTab("browse")}>
+                          Browse
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {tab === "bar" ? (
+            <div className="space-y-4">
+              <SectionTitle icon={Beaker} title="Build your bar" />
+              <BarBasics />
+              <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+                <div className="flex items-start gap-3">
+                  <span className="inline-flex h-9 w-9 items-center justify-center rounded-2xl bg-neutral-900 text-white">
+                    <Leaf className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <div className="text-sm font-extrabold text-neutral-900">
+                      Starter kit in 15 minutes
+                    </div>
+                    <ol className="mt-2 space-y-2 text-sm text-neutral-700">
+                      <li className="flex gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-neutral-400" />
+                        Buy 1 spirit + 1 modifier + citrus (e.g., tequila + triple sec + limes).
+                      </li>
+                      <li className="flex gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-neutral-400" />
+                        Get a jigger and a decent shaker (or a jar with lid).
+                      </li>
+                      <li className="flex gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-neutral-400" />
+                        Make 2–3 core drinks and learn your sweet/sour preference.
+                      </li>
+                    </ol>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      <Pill>learn dilution</Pill>
+                      <Pill>fresh juice</Pill>
+                      <Pill>good ice</Pill>
+                      <Pill>balance</Pill>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        {/* Recipe Drawer/Modal */}
+        <AnimatePresence>
+          {selectedRecipe ? (
+            <motion.div
+              className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 md:items-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setOpenId(null)}
+            >
+              <motion.div
+                initial={{ y: 24, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 24, opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-3xl overflow-hidden rounded-[28px] border border-neutral-200 bg-neutral-50 shadow-2xl"
+              >
+                <div className="bg-white p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h2 className="truncate text-xl font-black text-neutral-900">
+                        {selectedRecipe.name}
+                      </h2>
+                      <p className="mt-1 text-sm text-neutral-600">
+                        {selectedRecipe.hero}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <Pill>{selectedRecipe.glass}</Pill>
+                        <Pill>Garnish: {selectedRecipe.garnish}</Pill>
+                        <Pill>Unit: {unit}</Pill>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="secondary"
+                        onClick={() => toggleShopping(selectedRecipe.id)}
+                      >
+                        <ClipboardList className="h-4 w-4" />
+                        {shoppingIds.includes(selectedRecipe.id)
+                          ? "Remove"
+                          : "Add"}
+                      </Button>
+                      <button
+                        type="button"
+                        onClick={() => toggleFav(selectedRecipe.id)}
+                        className="rounded-2xl border border-neutral-200 bg-white p-2 text-neutral-700 shadow-sm hover:bg-neutral-50"
+                        aria-label="Toggle favorite"
+                      >
+                        {isFav(selectedRecipe.id) ? (
+                          <Heart className="h-5 w-5 text-rose-600" />
+                        ) : (
+                          <HeartOff className="h-5 w-5" />
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(null)}
+                        className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm font-bold shadow-sm hover:bg-neutral-50"
+                      >
+                        Close
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 p-5 lg:grid-cols-[1fr_1fr]">
+                  <div className="space-y-4">
+                    <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+                      <SectionTitle icon={Beaker} title="Ingredients" />
+                      <ul className="mt-3 space-y-2">
+                        {selectedRecipe.ingredients.map((ing) => (
+                          <li
+                            key={`${selectedRecipe.id}-${ing.item}`}
+                            className="flex items-start justify-between gap-3 rounded-2xl bg-neutral-50 p-3"
+                          >
+                            <div className="min-w-0">
+                              <div className="truncate text-sm font-extrabold text-neutral-900">
+                                {ing.item}
+                              </div>
+                              {ing.note ? (
+                                <div className="mt-0.5 text-xs text-neutral-600">
+                                  {ing.note}
+                                </div>
+                              ) : null}
+                            </div>
+                            <div className="shrink-0 text-xs font-semibold text-neutral-700">
+                              {formatMeasure(ing.ml, unit)}
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+                      <SectionTitle icon={Leaf} title="Tips" />
+                      <div className="mt-3 space-y-2 text-sm text-neutral-700">
+                        {selectedRecipe.tips?.map((t) => (
+                          <div key={t} className="flex gap-2">
+                            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-neutral-400" />
+                            <span>{t}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <Stepper steps={selectedRecipe.method} />
+
+                    <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+                      <SectionTitle icon={Sparkles} title="Full method" />
+                      <ol className="mt-3 space-y-2 text-sm text-neutral-700">
+                        {selectedRecipe.method.map((s, i) => (
+                          <li key={s} className="flex gap-3">
+                            <span className="mt-0.5 inline-flex h-6 w-6 items-center justify-center rounded-2xl bg-neutral-900 text-xs font-extrabold text-white">
+                              {i + 1}
+                            </span>
+                            <span>{s}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+
+                    <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
+                      <SectionTitle icon={Citrus} title="Flavor compass" />
+                      <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-neutral-700">
+                        <div className="rounded-2xl bg-neutral-50 p-3">
+                          <div className="font-extrabold text-neutral-900">Sweet</div>
+                          <div className="mt-1 text-neutral-600">Increase syrup/agave.</div>
+                        </div>
+                        <div className="rounded-2xl bg-neutral-50 p-3">
+                          <div className="font-extrabold text-neutral-900">Sour</div>
+                          <div className="mt-1 text-neutral-600">Add lime/lemon.</div>
+                        </div>
+                        <div className="rounded-2xl bg-neutral-50 p-3">
+                          <div className="font-extrabold text-neutral-900">Strong</div>
+                          <div className="mt-1 text-neutral-600">Reduce mixer, less dilution.</div>
+                        </div>
+                        <div className="rounded-2xl bg-neutral-50 p-3">
+                          <div className="font-extrabold text-neutral-900">Light</div>
+                          <div className="mt-1 text-neutral-600">More ice, top with soda.</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-2 border-t border-neutral-200 bg-white p-4 md:flex-row md:items-center md:justify-between">
+                  <div className="text-xs text-neutral-600">
+                    Want more? Add your own recipes by extending the <b>RECIPES</b>
+                    array at the top.
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button variant="secondary" onClick={() => toggleShopping(selectedRecipe.id)}>
+                      <ClipboardList className="h-4 w-4" />
+                      {shoppingIds.includes(selectedRecipe.id)
+                        ? "Remove from list"
+                        : "Add to shopping list"}
+                    </Button>
+                    <Button onClick={randomPick}>
+                      <Shuffle className="h-4 w-4" /> Another
+                    </Button>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
+}
+
+export default App;
